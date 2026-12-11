@@ -1,0 +1,10 @@
+package com.ndr.biblioteca.repository;
+
+import com.ndr.biblioteca.entity.Libro;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface LibroRepository extends JpaRepository<Libro, Long> {
+
+    boolean existsByIsbn(String isbn);
+
+}
