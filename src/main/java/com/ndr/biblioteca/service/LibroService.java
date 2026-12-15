@@ -1,5 +1,6 @@
 package com.ndr.biblioteca.service;
 
+import com.ndr.biblioteca.dto.LibroPatchDTO;
 import com.ndr.biblioteca.dto.LibroRequestDTO;
 import com.ndr.biblioteca.dto.LibroResponseDTO;
 import com.ndr.biblioteca.entity.Autor;
@@ -8,6 +9,7 @@ import com.ndr.biblioteca.mapper.LibroMapper;
 import com.ndr.biblioteca.repository.AutorRepository;
 import com.ndr.biblioteca.repository.LibroRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -47,6 +49,46 @@ public class LibroService {
         Libro libro = libroRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
         return libroMapper.toDTO(libro);
+    }
+    @Transactional
+    public LibroResponseDTO updatePatch(Long id, LibroPatchDTO patchDTO){
+        Libro libro = libroRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
+
+        if (patchDTO.titulo() != null){
+            libro.setTitulo(patchDTO.titulo());
+        }
+        if (patchDTO.isbn() != null){
+            if (libroRepository.existsByIsbnAndIdNot(patchDTO.isbn(), id)){
+                throw new RuntimeException("Ya existe un libro con este isbn");
+            }
+            libro.setIsbn(patchDTO.isbn());
+        }
+        if (patchDTO.anioPublicacion() != null){
+            libro.setAnioPublicacion(patchDTO.anioPublicacion());
+        }
+        if (patchDTO.copiasTotales() != null){
+            int prestados = libro.getCopiasTotales() - libro.getCopiasDisponibles();
+            if  (patchDTO.copiasTotales() < prestados){
+                throw new RuntimeException("Las copias totales no pueden ser menos a las prestadas: " +prestados + " prestadas");
+            }
+            libro.setCopiasTotales(patchDTO.copiasTotales());
+            libro.setCopiasDisponibles(patchDTO.copiasTotales() - prestados);
+        }
+        if (patchDTO.autoresIds() != null){
+            if (patchDTO.autoresIds().isEmpty()){
+                throw new RuntimeException("El libro necesita al menos un autor");
+            }
+            List<Autor> autores = autorRepository.findAllById(patchDTO.autoresIds());
+            if (autores.size() != patchDTO.autoresIds().size()){
+                throw new RuntimeException("Uno o mas autores no existen");
+            }
+            libro.getAutores().clear();
+            libro.getAutores().addAll(autores);
+        }
+        Libro saved = libroRepository.save(libro);
+        return libroMapper.toDTO(saved);
+
     }
     //NO BORRAR DIRECTAMENTE EL LIBRE,  XQ PUEDE OCASIONAR PROBLEMAS EN EL PRESTAMO
     //MEJOR OPCION ES TENER UN ESTADO, ACTIVO O NO, FALTARIA IMPLEMENTAR

@@ -29,6 +29,10 @@ public class AutorController {
     public AutorResponseDTO findById(@PathVariable Long id){
         return autorService.findById(id);
     }
+    @PutMapping("/{id}")
+    public AutorResponseDTO update(@PathVariable Long id, @RequestBody AutorRequestDTO requestDTO){
+        return autorService.update(id, requestDTO);
+    }
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id){
         autorService.deleteById(id);
