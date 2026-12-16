@@ -67,7 +67,8 @@ public class PrestamoService {
         Prestamo prestamo = prestamoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
 
-        if  (prestamo.getEstadoPrestamo() == EstadoPrestamo.DEVUELTO){
+        EstadoPrestamo estado = prestamo.getEstadoPrestamo();
+        if  (estado == EstadoPrestamo.DEVUELTO || estado == EstadoPrestamo.CANCELADO){
             throw new RuntimeException("El prestamo ya fue devuelto");
         }
         prestamo.setFechaDevolucion(LocalDate.now());
@@ -89,4 +90,29 @@ public class PrestamoService {
                 .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
         return prestamoMapper.toResponseDTO(prestamo);
     }
+    //no se borra, se cancela, pasaria de eliminar a "cancelar"
+    @Transactional
+    public PrestamoResponseDTO cancelarPrestamo(Long id){
+        Prestamo prestamo = prestamoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
+
+        if  (prestamo.getEstadoPrestamo() != EstadoPrestamo.ACTIVO){
+            throw new RuntimeException("Solo se pueden cancelar prestamos activos");
+        }
+        prestamo.setEstadoPrestamo(EstadoPrestamo.CANCELADO);
+        prestamo.setFechaDevolucion(LocalDate.now());
+
+        Libro libro = prestamo.getLibro();
+        libro.setCopiasDisponibles(libro.getCopiasDisponibles() + 1);
+        Prestamo saved = prestamoRepository.save(prestamo);
+        return  prestamoMapper.toResponseDTO(saved);
+    }
+    /*
+    private Prestamo existePrestamo(Long id){
+        Prestamo prestamo = prestamoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
+        return prestamo;
+    }
+
+     */
 }

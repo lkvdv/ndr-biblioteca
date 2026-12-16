@@ -1,5 +1,6 @@
 package com.ndr.biblioteca.service;
 
+import com.ndr.biblioteca.dto.UsuarioPatchDTO;
 import com.ndr.biblioteca.dto.UsuarioRequestDTO;
 import com.ndr.biblioteca.dto.UsuarioResponseDTO;
 import com.ndr.biblioteca.entity.Usuario;
@@ -7,6 +8,7 @@ import com.ndr.biblioteca.enums.Role;
 import com.ndr.biblioteca.mapper.UsuarioMapper;
 import com.ndr.biblioteca.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -40,15 +42,16 @@ public class UsuarioService {
         return usuarioMapper.toDTO(usuario);
     }
     //actualizar usuario, prueba
-    public UsuarioResponseDTO updateById(Long id, UsuarioRequestDTO requestDTO) {
+    @Transactional
+    public UsuarioResponseDTO updatePatch(Long id, UsuarioPatchDTO patchDTO) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " +id));
-        usuario.setNombre(requestDTO.nombre());
-        usuario.setEmail(requestDTO.email());
-        usuario.setPassword(requestDTO.password());
+        usuario.setNombre(patchDTO.nombre());
+        usuario.setEmail(patchDTO.email());
         Usuario saved = usuarioRepository.save(usuario);
         return usuarioMapper.toDTO(saved);
     }
+    //eliminar con borrado logico
     public void deleteById(Long id) {
         if (!usuarioRepository.existsById(id)) {
             throw new RuntimeException("Usuario no encontrado");

@@ -2,7 +2,9 @@ package com.ndr.biblioteca.controller;
 
 import com.ndr.biblioteca.dto.AutorRequestDTO;
 import com.ndr.biblioteca.dto.AutorResponseDTO;
+import com.ndr.biblioteca.dto.LibroResponseDTO;
 import com.ndr.biblioteca.service.AutorService;
+import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,5 +38,13 @@ public class AutorController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id){
         autorService.deleteById(id);
+    }
+    @GetMapping("/buscar")
+    public List<AutorResponseDTO> buscarPorNombre(@RequestParam ("texto") String texto){
+        return autorService.buscarPorNombre(texto);
+    }
+    @GetMapping("/{id}/libros")
+    public List<LibroResponseDTO> findLibroByAutorId(@PathVariable Long id){
+        return autorService.findLibroByAutor(id);
     }
 }
