@@ -39,6 +39,9 @@ public class PrestamoService {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         Libro libro = libroRepository.findById(requestDTO.libroId())
                 .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
+        if  (!usuario.isActivo()){
+            throw new RuntimeException("Usuario no activo");
+        }
 
         if (libro.getCopiasDisponibles() <= 0) {
             throw new RuntimeException("No hay copias disponibles");

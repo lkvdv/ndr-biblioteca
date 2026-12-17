@@ -25,5 +25,8 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    @Builder.Default
+    private boolean activo;
+
     private LocalDate fechaRegistro;
 }

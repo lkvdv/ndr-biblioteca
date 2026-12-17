@@ -6,7 +6,11 @@ import com.ndr.biblioteca.entity.Usuario;
 import com.ndr.biblioteca.enums.EstadoPrestamo;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+
 public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
 
     boolean existsByUsuarioAndLibroAndEstadoPrestamo(Usuario usuario, Libro libro, EstadoPrestamo estadoPrestamo);
+    List<Prestamo> findByUsuarioId(Long id);
+    boolean existsByUsuarioIdAndEstadoPrestamo(Long id,  EstadoPrestamo estadoPrestamo);
 }

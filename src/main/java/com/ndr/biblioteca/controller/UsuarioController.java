@@ -1,5 +1,7 @@
 package com.ndr.biblioteca.controller;
 
+import com.ndr.biblioteca.dto.PrestamoResponseDTO;
+import com.ndr.biblioteca.dto.UsuarioPatchDTO;
 import com.ndr.biblioteca.dto.UsuarioRequestDTO;
 import com.ndr.biblioteca.dto.UsuarioResponseDTO;
 import com.ndr.biblioteca.service.UsuarioService;
@@ -30,8 +32,12 @@ public class UsuarioController {
         return usuarioService.findById(id);
     }
     @PutMapping("/{id}")
-    public UsuarioResponseDTO update(@PathVariable Long id, @RequestBody UsuarioRequestDTO requestDTO){
-        return usuarioService.updateById(id, requestDTO);
+    public UsuarioResponseDTO update(@PathVariable Long id, @RequestBody UsuarioPatchDTO patchDTO){
+        return usuarioService.updatePatch(id, patchDTO);
+    }
+    @GetMapping("/{id}/prestamos}")
+    public List<PrestamoResponseDTO> listarPrestamos(@PathVariable Long id){
+        return usuarioService.listarPrestamos(id);
     }
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id){
