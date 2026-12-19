@@ -5,9 +5,11 @@ import com.ndr.biblioteca.dto.LibroRequestDTO;
 import com.ndr.biblioteca.dto.LibroResponseDTO;
 import com.ndr.biblioteca.entity.Autor;
 import com.ndr.biblioteca.entity.Libro;
+import com.ndr.biblioteca.enums.EstadoPrestamo;
 import com.ndr.biblioteca.mapper.LibroMapper;
 import com.ndr.biblioteca.repository.AutorRepository;
 import com.ndr.biblioteca.repository.LibroRepository;
+import com.ndr.biblioteca.repository.PrestamoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +21,13 @@ public class LibroService {
     private final LibroRepository libroRepository;
     private final LibroMapper libroMapper;
     private final AutorRepository autorRepository;
+    private final PrestamoRepository prestamoRepository;
 
-    public LibroService(LibroRepository libroRepository, LibroMapper libroMapper, AutorRepository autorRepository) {
+    public LibroService(LibroRepository libroRepository, LibroMapper libroMapper, AutorRepository autorRepository, PrestamoRepository prestamoRepository) {
         this.libroRepository = libroRepository;
         this.libroMapper = libroMapper;
         this.autorRepository = autorRepository;
+        this.prestamoRepository = prestamoRepository;
     }
 
     public LibroResponseDTO create (LibroRequestDTO requestDTO){
@@ -35,18 +39,19 @@ public class LibroService {
         if (autores.size() != requestDTO.autoresIds().size()){
             throw new RuntimeException("Uno o mas autores no existen");
         }
+
         Libro libro = libroMapper.toEntity(requestDTO);
         libro.getAutores().addAll(autores);
         Libro save = libroRepository.save(libro);
         return libroMapper.toDTO(save);
     }
     public List<LibroResponseDTO> findAll(){
-        return libroRepository.findAll().stream()
+        return libroRepository.findByActivoTrue().stream()
                 .map(libro -> libroMapper.toDTO(libro))
                 .toList();
     }
     public LibroResponseDTO findById (Long id){
-        Libro libro = libroRepository.findById(id)
+        Libro libro = libroRepository.findByIdAndActivoTrue(id)
                 .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
         return libroMapper.toDTO(libro);
     }
@@ -90,14 +95,37 @@ public class LibroService {
         return libroMapper.toDTO(saved);
 
     }
-    //NO BORRAR DIRECTAMENTE EL LIBRE,  XQ PUEDE OCASIONAR PROBLEMAS EN EL PRESTAMO
-    //MEJOR OPCION ES TENER UN ESTADO, ACTIVO O NO, FALTARIA IMPLEMENTAR
-    //VALIDAR Q SI EL LIBRO TIENE ALGUN PRESTAMO NO SE PODRA DESACTIVARSE EL ESTADO DEL LIBRO
+    public List<LibroResponseDTO> copiasDisp (){
+        return libroRepository.findByCopiasDisponiblesGreaterThanAndActivoTrue(0).stream()
+                .map(libroMapper::toDTO)
+                .toList();
+    }
+    public LibroResponseDTO findByIsbn(String isbn){
+        Libro libro = libroRepository.findByIsbn(isbn)
+                .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
+        return libroMapper.toDTO(libro);
+    }
+    @Transactional
     public void deleteById (Long id){
-        if (!libroRepository.existsById(id)){
-            throw new RuntimeException("Libro no encontrado");
+        Libro libro = libroRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
+
+        if (!libro.isActivo()){
+            throw new RuntimeException("El libro esta desactivado");
         }
-        libroRepository.deleteById(id);
+        if (prestamoRepository.existsByLibroIdAndEstadoPrestamo(id, EstadoPrestamo.ACTIVO)){
+            throw new RuntimeException("No se puede desactivar un libro con prestamo activo");
+        }
+        libro.setActivo(false);
+    }
+    @Transactional
+    public void reactivar(Long id){
+        Libro libro = libroRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
+        if (libro.isActivo()){
+            throw new RuntimeException("El libro esta activo");
+        }
+        libro.setActivo(true);
     }
 
 }

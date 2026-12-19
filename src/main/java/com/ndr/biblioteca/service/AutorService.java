@@ -76,7 +76,7 @@ public class AutorService {
             throw  new RuntimeException("Autor no encontrado | ID : " +id);
         }
 
-        return libroRepository.findByAutoresId(id).stream()
+        return libroRepository.findByIdAndActivoTrue(id).stream()
                 .map(libros -> libroMapper.toDTO(libros))
                 .toList();
     }

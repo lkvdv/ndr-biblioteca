@@ -26,7 +26,7 @@ public class Usuario {
     private Role role;
 
     @Builder.Default
-    private boolean activo;
+    private boolean activo = true;
 
     private LocalDate fechaRegistro;
 }

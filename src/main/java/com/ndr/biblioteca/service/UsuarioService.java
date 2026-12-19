@@ -74,6 +74,9 @@ public class UsuarioService {
     public void deleteById(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        if (!usuario.isActivo()){
+            throw new RuntimeException("Usuario no esta activo");
+        }
         if (prestamoRepository.existsByUsuarioIdAndEstadoPrestamo(id, EstadoPrestamo.ACTIVO)){
             throw new RuntimeException("No se puede desactivar a un usuario con prestamos activos");
         }

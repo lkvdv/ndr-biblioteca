@@ -42,6 +42,9 @@ public class PrestamoService {
         if  (!usuario.isActivo()){
             throw new RuntimeException("Usuario no activo");
         }
+        if (!libro.isActivo()){
+            throw new RuntimeException("Libro no activo");
+        }
 
         if (libro.getCopiasDisponibles() <= 0) {
             throw new RuntimeException("No hay copias disponibles");

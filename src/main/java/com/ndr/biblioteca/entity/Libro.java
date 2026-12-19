@@ -26,6 +26,8 @@ public class Libro {
     private Integer copiasTotales;
     private Integer copiasDisponibles;
 
+    @Builder.Default
+    private boolean activo = true;
     @ManyToMany
     @JoinTable(
             name = "libro_autores",
