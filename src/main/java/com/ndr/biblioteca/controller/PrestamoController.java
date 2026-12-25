@@ -3,6 +3,7 @@ package com.ndr.biblioteca.controller;
 import com.ndr.biblioteca.dto.PrestamoRequestDTO;
 import com.ndr.biblioteca.dto.PrestamoResponseDTO;
 import com.ndr.biblioteca.service.PrestamoService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class PrestamoController {
     }
 
     @PostMapping
-    public PrestamoResponseDTO create (@RequestBody PrestamoRequestDTO requestDTO){
+    public PrestamoResponseDTO create (@Valid @RequestBody PrestamoRequestDTO requestDTO){
         return prestamoService.create(requestDTO);
     }
     @GetMapping
@@ -32,6 +33,18 @@ public class PrestamoController {
     @PostMapping("/devolver/{id}")
     public PrestamoResponseDTO devolverPrestamo(@PathVariable Long id){
         return prestamoService.devolverPrestamo(id);
+    }
+    @PostMapping("/{id}/cancelar")
+    public PrestamoResponseDTO cancelarPrestamo(@PathVariable Long id){
+        return prestamoService.cancelarPrestamo(id);
+    }
+    @GetMapping("/vencidos")
+    public List<PrestamoResponseDTO> vencidos(){
+        return prestamoService.vencidos();
+    }
+    @PostMapping("/{id}/renovar")
+    public PrestamoResponseDTO renovar(@PathVariable Long id){
+        return prestamoService.renovar(id);
     }
 
 }

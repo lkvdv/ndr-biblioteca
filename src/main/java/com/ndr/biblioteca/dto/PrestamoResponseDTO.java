@@ -13,6 +13,7 @@ public record PrestamoResponseDTO(
         LocalDate fechaPrestamo,
         LocalDate fechaLimite,
         LocalDate fechaDevolucion,
+        int renovaciones,
         EstadoPrestamo estado
 ) {
 }

@@ -4,13 +4,14 @@ import com.ndr.biblioteca.dto.AutorRequestDTO;
 import com.ndr.biblioteca.dto.AutorResponseDTO;
 import com.ndr.biblioteca.dto.LibroResponseDTO;
 import com.ndr.biblioteca.service.AutorService;
+import jakarta.validation.Valid;
 import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("api/autores")
+@RequestMapping("/api/autores")
 public class AutorController {
 
     private final AutorService autorService;
@@ -20,7 +21,7 @@ public class AutorController {
     }
 
     @PostMapping
-    public AutorResponseDTO create (@RequestBody AutorRequestDTO requestDTO){
+    public AutorResponseDTO create (@Valid @RequestBody AutorRequestDTO requestDTO){
         return autorService.create(requestDTO);
     }
     @GetMapping
@@ -32,7 +33,7 @@ public class AutorController {
         return autorService.findById(id);
     }
     @PutMapping("/{id}")
-    public AutorResponseDTO update(@PathVariable Long id, @RequestBody AutorRequestDTO requestDTO){
+    public AutorResponseDTO update(@PathVariable Long id, @Valid @RequestBody AutorRequestDTO requestDTO){
         return autorService.update(id, requestDTO);
     }
     @DeleteMapping("/{id}")

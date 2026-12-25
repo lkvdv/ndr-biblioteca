@@ -4,6 +4,8 @@ import com.ndr.biblioteca.dto.AutorRequestDTO;
 import com.ndr.biblioteca.dto.AutorResponseDTO;
 import com.ndr.biblioteca.dto.LibroResponseDTO;
 import com.ndr.biblioteca.entity.Autor;
+import com.ndr.biblioteca.exception.BusinessException;
+import com.ndr.biblioteca.exception.ResourceNotFoundException;
 import com.ndr.biblioteca.mapper.AutorMapper;
 import com.ndr.biblioteca.mapper.LibroMapper;
 import com.ndr.biblioteca.repository.AutorRepository;
@@ -40,14 +42,14 @@ public class AutorService {
     }
     public AutorResponseDTO findById(Long id){
         Autor autor = autorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Autor no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Autor no encontrado"));
         return autorMapper.toDTO(autor);
     }
 
     @Transactional
     public AutorResponseDTO update(Long id, AutorRequestDTO autorRequestDTO){
         Autor autor =  autorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Autor no encontrado | ID : " +id));
+                .orElseThrow(() -> new ResourceNotFoundException("Autor no encontrado | ID : " +id));
 
         autor.setNombre(autorRequestDTO.nombre());
         autor.setApellido(autorRequestDTO.apellido());
@@ -59,10 +61,10 @@ public class AutorService {
     //borrar en caso no tenga libros asignados, falta aplicar
     public void deleteById(Long id){
         if (!autorRepository.existsById(id)){
-            throw new RuntimeException("Autor no encontrado | ID : " +id);
+            throw new ResourceNotFoundException("Autor no encontrado | ID : " +id);
         }
         if (libroRepository.existsByAutoresId(id)){
-            throw new RuntimeException("No se puede eliminar un autor que tiene libros asociados");
+            throw new BusinessException("No se puede eliminar un autor que tiene libros asociados");
         }
         autorRepository.deleteById(id);
     }
@@ -73,10 +75,10 @@ public class AutorService {
     }
     public List<LibroResponseDTO> findLibroByAutor(Long id){
         if (!autorRepository.existsById(id)){
-            throw  new RuntimeException("Autor no encontrado | ID : " +id);
+            throw  new ResourceNotFoundException("Autor no encontrado | ID : " +id);
         }
 
-        return libroRepository.findByIdAndActivoTrue(id).stream()
+        return libroRepository.findByAutoresIdAndActivoTrue(id).stream()
                 .map(libros -> libroMapper.toDTO(libros))
                 .toList();
     }

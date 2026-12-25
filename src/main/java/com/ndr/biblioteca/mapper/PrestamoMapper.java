@@ -15,6 +15,7 @@ public class PrestamoMapper {
                 .fechaPrestamo(prestamo.getFechaPrestamo())
                 .fechaLimite(prestamo.getFechaLimite())
                 .fechaDevolucion(prestamo.getFechaDevolucion())
+                .renovaciones(prestamo.getRenovaciones())
                 .estado(prestamo.getEstadoPrestamo())
                 .build();
     }

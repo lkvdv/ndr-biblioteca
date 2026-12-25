@@ -6,11 +6,13 @@ import com.ndr.biblioteca.entity.Libro;
 import com.ndr.biblioteca.entity.Prestamo;
 import com.ndr.biblioteca.entity.Usuario;
 import com.ndr.biblioteca.enums.EstadoPrestamo;
+import com.ndr.biblioteca.exception.BusinessException;
+import com.ndr.biblioteca.exception.DuplicateResourceException;
+import com.ndr.biblioteca.exception.ResourceNotFoundException;
 import com.ndr.biblioteca.mapper.PrestamoMapper;
 import com.ndr.biblioteca.repository.LibroRepository;
 import com.ndr.biblioteca.repository.PrestamoRepository;
 import com.ndr.biblioteca.repository.UsuarioRepository;
-import lombok.Builder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,10 @@ import java.util.List;
 
 @Service
 public class PrestamoService {
+
+    private static final int DIAS_PRESTAMO = 14;
+    private static final int MAX_RENOVACIONES = 3;
+    private static final int DIAS_RENOVACION = 7;
 
     private final PrestamoRepository prestamoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -36,22 +42,22 @@ public class PrestamoService {
     public PrestamoResponseDTO create(PrestamoRequestDTO requestDTO) {
 
         Usuario usuario = usuarioRepository.findById(requestDTO.usuarioId())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
         Libro libro = libroRepository.findById(requestDTO.libroId())
-                .orElseThrow(() -> new RuntimeException("Libro no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Libro no encontrado"));
         if  (!usuario.isActivo()){
-            throw new RuntimeException("Usuario no activo");
+            throw new BusinessException("Usuario no activo");
         }
         if (!libro.isActivo()){
-            throw new RuntimeException("Libro no activo");
+            throw new BusinessException("Libro no activo");
         }
 
         if (libro.getCopiasDisponibles() <= 0) {
-            throw new RuntimeException("No hay copias disponibles");
+            throw new BusinessException("No hay copias disponibles");
         }
 
         if (prestamoRepository.existsByUsuarioAndLibroAndEstadoPrestamo(usuario, libro, EstadoPrestamo.ACTIVO)){
-            throw new RuntimeException("El usuario ya tiene este libro en prestamo");
+            throw new DuplicateResourceException("El usuario ya tiene este libro en prestamo");
         }
 
         libro.setCopiasDisponibles(libro.getCopiasDisponibles() - 1);
@@ -61,7 +67,7 @@ public class PrestamoService {
                 .usuario(usuario)
                 .libro(libro)
                 .fechaPrestamo(LocalDate.now())
-                .fechaLimite(LocalDate.now().plusDays(14))
+                .fechaLimite(LocalDate.now().plusDays(DIAS_PRESTAMO))
                 .estadoPrestamo(EstadoPrestamo.ACTIVO)
                 .build();
 
@@ -71,11 +77,11 @@ public class PrestamoService {
     @Transactional
     public PrestamoResponseDTO devolverPrestamo (Long id){
         Prestamo prestamo = prestamoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Prestamo no encontrado"));
 
         EstadoPrestamo estado = prestamo.getEstadoPrestamo();
         if  (estado == EstadoPrestamo.DEVUELTO || estado == EstadoPrestamo.CANCELADO){
-            throw new RuntimeException("El prestamo ya fue devuelto");
+            throw new BusinessException("El prestamo ya fue devuelto");
         }
         prestamo.setFechaDevolucion(LocalDate.now());
         prestamo.setEstadoPrestamo(EstadoPrestamo.DEVUELTO);
@@ -93,17 +99,17 @@ public class PrestamoService {
     }
     public PrestamoResponseDTO findById(Long id){
         Prestamo prestamo = prestamoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Prestamo no encontrado"));
         return prestamoMapper.toResponseDTO(prestamo);
     }
     //no se borra, se cancela, pasaria de eliminar a "cancelar"
     @Transactional
     public PrestamoResponseDTO cancelarPrestamo(Long id){
         Prestamo prestamo = prestamoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Prestamo no encontrado"));
 
         if  (prestamo.getEstadoPrestamo() != EstadoPrestamo.ACTIVO){
-            throw new RuntimeException("Solo se pueden cancelar prestamos activos");
+            throw new BusinessException("Solo se pueden cancelar prestamos activos");
         }
         prestamo.setEstadoPrestamo(EstadoPrestamo.CANCELADO);
         prestamo.setFechaDevolucion(LocalDate.now());
@@ -112,6 +118,36 @@ public class PrestamoService {
         libro.setCopiasDisponibles(libro.getCopiasDisponibles() + 1);
         Prestamo saved = prestamoRepository.save(prestamo);
         return  prestamoMapper.toResponseDTO(saved);
+    }
+    public List<PrestamoResponseDTO> vencidos (){
+        return prestamoRepository.findByEstadoPrestamoAndFechaLimiteBefore(EstadoPrestamo.ACTIVO, LocalDate.now())
+                .stream()
+                .map(prestamoMapper::toResponseDTO)
+                .toList();
+    }
+    public List<PrestamoResponseDTO> activos () {
+        return prestamoRepository.findByEstadoPrestamo(EstadoPrestamo.ACTIVO)
+                .stream()
+                .map(prestamoMapper::toResponseDTO)
+                .toList();
+    }
+    @Transactional
+    public PrestamoResponseDTO renovar (Long id){
+        Prestamo prestamo =  prestamoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Prestamo no encontrado"));
+
+        if (prestamo.getEstadoPrestamo() != EstadoPrestamo.ACTIVO){
+            throw new BusinessException("El prestamo no esta activo");
+        }
+        if (prestamo.getFechaLimite().isBefore(LocalDate.now())){
+            throw new BusinessException("El prestamo esta vencido");
+        }
+        if (prestamo.getRenovaciones() >= MAX_RENOVACIONES){
+            throw new BusinessException("Se alcanzo el limite de " + MAX_RENOVACIONES + " renovaciones");
+        }
+        prestamo.setFechaLimite(prestamo.getFechaLimite().plusDays(DIAS_RENOVACION));
+        prestamo.setRenovaciones(prestamo.getRenovaciones() + 1);
+        return prestamoMapper.toResponseDTO(prestamo);
     }
     /*
     private Prestamo existePrestamo(Long id){

@@ -5,6 +5,7 @@ import com.ndr.biblioteca.dto.UsuarioPatchDTO;
 import com.ndr.biblioteca.dto.UsuarioRequestDTO;
 import com.ndr.biblioteca.dto.UsuarioResponseDTO;
 import com.ndr.biblioteca.service.UsuarioService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,7 +21,7 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public UsuarioResponseDTO create (@RequestBody UsuarioRequestDTO requestDTO){
+    public UsuarioResponseDTO create (@Valid @RequestBody UsuarioRequestDTO requestDTO){
         return  usuarioService.create(requestDTO);
     }
     @GetMapping
@@ -32,10 +33,10 @@ public class UsuarioController {
         return usuarioService.findById(id);
     }
     @PutMapping("/{id}")
-    public UsuarioResponseDTO update(@PathVariable Long id, @RequestBody UsuarioPatchDTO patchDTO){
+    public UsuarioResponseDTO update(@PathVariable Long id, @Valid @RequestBody UsuarioPatchDTO patchDTO){
         return usuarioService.updatePatch(id, patchDTO);
     }
-    @GetMapping("/{id}/prestamos}")
+    @GetMapping("/{id}/prestamos")
     public List<PrestamoResponseDTO> listarPrestamos(@PathVariable Long id){
         return usuarioService.listarPrestamos(id);
     }
@@ -43,4 +44,9 @@ public class UsuarioController {
     public void delete(@PathVariable Long id){
         usuarioService.deleteById(id);
     }
+    @PostMapping("/{id}/reactivar")
+    public void reactivar(@PathVariable Long id){
+        usuarioService.reactivar(id);
+    }
+
 }

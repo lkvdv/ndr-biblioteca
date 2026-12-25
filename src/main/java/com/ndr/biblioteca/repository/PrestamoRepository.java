@@ -6,6 +6,7 @@ import com.ndr.biblioteca.entity.Usuario;
 import com.ndr.biblioteca.enums.EstadoPrestamo;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
@@ -14,4 +15,6 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
     List<Prestamo> findByUsuarioId(Long id);
     boolean existsByUsuarioIdAndEstadoPrestamo(Long id,  EstadoPrestamo estadoPrestamo);
     boolean existsByLibroIdAndEstadoPrestamo(Long id, EstadoPrestamo estadoPrestamo);
+    List<Prestamo> findByEstadoPrestamoAndFechaLimiteBefore(EstadoPrestamo estadoPrestamo, LocalDate fecha);
+    List<Prestamo> findByEstadoPrestamo(EstadoPrestamo estadoPrestamo);
 }
