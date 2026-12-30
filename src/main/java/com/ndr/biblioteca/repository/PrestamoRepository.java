@@ -17,4 +17,6 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
     boolean existsByLibroIdAndEstadoPrestamo(Long id, EstadoPrestamo estadoPrestamo);
     List<Prestamo> findByEstadoPrestamoAndFechaLimiteBefore(EstadoPrestamo estadoPrestamo, LocalDate fecha);
     List<Prestamo> findByEstadoPrestamo(EstadoPrestamo estadoPrestamo);
+    long countByUsuarioAndEstadoPrestamo(Usuario usuario, EstadoPrestamo estado);
+    List<Prestamo> findByUsuarioIdAndEstadoPrestamo(Long id, EstadoPrestamo estado);
 }

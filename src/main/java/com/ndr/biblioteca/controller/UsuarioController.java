@@ -37,8 +37,8 @@ public class UsuarioController {
         return usuarioService.updatePatch(id, patchDTO);
     }
     @GetMapping("/{id}/prestamos")
-    public List<PrestamoResponseDTO> listarPrestamos(@PathVariable Long id){
-        return usuarioService.listarPrestamos(id);
+    public List<PrestamoResponseDTO> historialPrestamos(@PathVariable Long id){
+        return usuarioService.historialPrestamos(id);
     }
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id){

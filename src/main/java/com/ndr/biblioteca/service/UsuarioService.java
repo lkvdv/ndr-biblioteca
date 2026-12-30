@@ -66,7 +66,7 @@ public class UsuarioService {
         Usuario saved = usuarioRepository.save(usuario);
         return usuarioMapper.toDTO(saved);
     }
-    public List<PrestamoResponseDTO> listarPrestamos(Long id){
+    public List<PrestamoResponseDTO> historialPrestamos(Long id){
         Usuario usuario =  usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
         if  (!usuario.isActivo()){
@@ -74,6 +74,16 @@ public class UsuarioService {
         }
         return prestamoRepository.findByUsuarioId(id).stream()
                 .map(prestamos -> prestamoMapper.toResponseDTO(prestamos))
+                .toList();
+    }
+    public List<PrestamoResponseDTO> prestamosActivos (Long id){
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        if  (!usuario.isActivo()){
+            throw new BusinessException("Usuario no esta activo");
+        }
+        return prestamoRepository.findByUsuarioIdAndEstadoPrestamo(id, EstadoPrestamo.ACTIVO).stream()
+                .map(prestamoMapper::toResponseDTO)
                 .toList();
     }
     //eliminar con borrado logico
