@@ -22,6 +22,7 @@ CREATE TABLE libros (
     anio_publicacion INTEGER NOT NULL,
     copias_totales INTEGER NOT NULL,
     copias_disponibles INTEGER NOT NULL,
+    sinopsis VARCHAR(1000),
     activo BOOLEAN NOT NULL DEFAULT true
 );
 

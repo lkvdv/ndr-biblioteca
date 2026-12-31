@@ -38,6 +38,9 @@ public class Libro {
     @Builder.Default
     private boolean activo = true;
 
+    @Column(length = 1000)
+    private String sinopsis;
+
     @ManyToMany
     @JoinTable(
             name = "libro_autores",

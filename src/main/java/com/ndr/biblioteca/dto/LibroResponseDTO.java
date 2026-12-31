@@ -13,7 +13,8 @@ public record LibroResponseDTO(
         Integer anioPublicacion,
         Integer copiasTotales,
         Integer copiasDisponibles,
-        List<String> autores
+        List<String> autores,
+        String sinopsis
 
 ) {
 }
