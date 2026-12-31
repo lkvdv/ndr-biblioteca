@@ -8,6 +8,7 @@ import java.time.LocalDate;
 @Builder
 public record PrestamoResponseDTO(
         Long id,
+        Long usuarioId,
         String nombreUsuario,
         String tituloLibro,
         LocalDate fechaPrestamo,

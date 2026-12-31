@@ -20,7 +20,7 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
     List<Libro> findByActivoTrue();
     Optional<Libro> findByIdAndActivoTrue(Long id);
     List<Libro> findByCopiasDisponiblesGreaterThanAndActivoTrue(Integer copiasDisponibles);
-    Optional<Libro> findByIsbn(String isbn);
+    Optional<Libro> findByIsbnAndActivoTrue(String isbn);
     List<Libro> findByAutoresIdAndActivoTrue(Long autorId);
 
     @Query("""

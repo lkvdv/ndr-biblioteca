@@ -188,6 +188,33 @@ select:focus-visible {
     margin-bottom: 27px;
 }
 
+.topbar-actions,
+.account-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+}
+
+.account-picker {
+    display: grid;
+    min-width: 220px;
+    gap: 5px;
+    color: #526057;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.account-picker select {
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 400;
+}
+
 .eyebrow {
     margin: 0 0 8px;
     color: #8b958e;
@@ -478,6 +505,11 @@ td strong {
 
 .table-action:hover {
     background: var(--green-soft);
+}
+
+.table-action:disabled {
+    cursor: not-allowed;
+    opacity: .55;
 }
 
 .table-action.is-danger {
@@ -823,10 +855,22 @@ td strong {
 
     .topbar {
         align-items: flex-start;
+        flex-direction: column;
         margin-bottom: 20px;
     }
 
-    .topbar > .button {
+    .topbar-actions,
+    .account-controls {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .account-picker {
+        min-width: min(220px, 100%);
+        flex: 1;
+    }
+
+    .topbar-actions > .button {
         min-height: 35px;
         padding: 0 10px;
         font-size: 11px;

@@ -42,14 +42,16 @@ public class LibroController {
     public LibroResponseDTO update(@PathVariable Long id, @Valid @RequestBody LibroPatchDTO patchDTO){
         return libroService.updatePatch(id, patchDTO);
     }
-    /*
-    Lo reemplaza el findAll, si no mandas parametros encuentra todo
-    @GetMapping
-    public List<LibroResponseDTO> findAll(){
-        return libroService.findAll();
+    @GetMapping("/copias-disponibles")
+    public List<LibroResponseDTO> copiasDisponibles(){
+        return libroService.copiasDisp();
     }
-
-     */
-
-
+    @GetMapping("/isbn/{isbn}")
+    public LibroResponseDTO findByIsbn(@PathVariable String isbn){
+        return libroService.findByIsbn(isbn);
+    }
+    @PatchMapping("/reactivar/{id}")
+    public void reactivar(@PathVariable Long id){
+        libroService.reactivar(id);
+    }
 }

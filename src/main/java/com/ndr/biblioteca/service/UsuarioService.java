@@ -8,6 +8,7 @@ import com.ndr.biblioteca.entity.Usuario;
 import com.ndr.biblioteca.enums.EstadoPrestamo;
 import com.ndr.biblioteca.enums.Role;
 import com.ndr.biblioteca.exception.BusinessException;
+import com.ndr.biblioteca.exception.DuplicateResourceException;
 import com.ndr.biblioteca.exception.ResourceNotFoundException;
 import com.ndr.biblioteca.mapper.PrestamoMapper;
 import com.ndr.biblioteca.mapper.UsuarioMapper;
@@ -35,6 +36,9 @@ public class UsuarioService {
     }
 
     public UsuarioResponseDTO create (UsuarioRequestDTO requestDTO) {
+        if  (usuarioRepository.existsByEmailIgnoreCase(requestDTO.email())){
+            throw new DuplicateResourceException("El email ya esta registrado");
+        }
         Usuario usuario = usuarioMapper.toEntity(requestDTO);
         usuario.setRole(Role.USER);
         usuario.setFechaRegistro(LocalDate.now());
@@ -61,6 +65,9 @@ public class UsuarioService {
             usuario.setNombre(patchDTO.nombre());
         }
         if (patchDTO.email() != null){
+            if (usuarioRepository.existsByEmailIgnoreCaseAndIdNot(patchDTO.email(), id)){
+                throw new DuplicateResourceException("El email ya esta registrado");
+            }
             usuario.setEmail(patchDTO.email());
         }
         Usuario saved = usuarioRepository.save(usuario);

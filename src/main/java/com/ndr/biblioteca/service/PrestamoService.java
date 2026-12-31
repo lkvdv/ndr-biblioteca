@@ -157,12 +157,5 @@ public class PrestamoService {
                 .map(prestamoMapper::toResponseDTO)
                 .toList();
     }
-    /*
-    private Prestamo existePrestamo(Long id){
-        Prestamo prestamo = prestamoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Prestamo no encontrado"));
-        return prestamo;
-    }
 
-     */
 }

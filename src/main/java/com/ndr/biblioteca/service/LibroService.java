@@ -50,10 +50,10 @@ public class LibroService {
         Libro save = libroRepository.save(libro);
         return libroMapper.toDTO(save);
     }
-    public List<LibroResponseDTO> findAll(){
-        return libroRepository.findByActivoTrue().stream()
-                .map(libro -> libroMapper.toDTO(libro))
-                .toList();
+    //trae todo si no hay filtro, sino busca lo filtrado
+    public Page<LibroResponseDTO> buscar(String titulo, Long autorId, Pageable pageable){
+        return libroRepository.buscar(titulo, autorId, pageable)
+                .map(libro -> libroMapper.toDTO(libro));
     }
     public LibroResponseDTO findById (Long id){
         Libro libro = libroRepository.findByIdAndActivoTrue(id)
@@ -106,7 +106,7 @@ public class LibroService {
                 .toList();
     }
     public LibroResponseDTO findByIsbn(String isbn){
-        Libro libro = libroRepository.findByIsbn(isbn)
+        Libro libro = libroRepository.findByIsbnAndActivoTrue(isbn)
                 .orElseThrow(() -> new ResourceNotFoundException("Libro no encontrado"));
         return libroMapper.toDTO(libro);
     }
@@ -122,10 +122,6 @@ public class LibroService {
             throw new BusinessException("No se puede desactivar un libro con prestamo activo");
         }
         libro.setActivo(false);
-    }
-    public Page<LibroResponseDTO> buscar(String titulo, Long autorId, Pageable pageable){
-        return libroRepository.buscar(titulo, autorId, pageable)
-                .map(libro -> libroMapper.toDTO(libro));
     }
     @Transactional
     public void reactivar(Long id){

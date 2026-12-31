@@ -9,4 +9,6 @@ import java.util.Optional;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> findByActivoTrue();
     Optional<Usuario> findByIdAndActivoTrue(Long id);
+    boolean existsByEmailIgnoreCaseAndIdNot(String email,  Long id);
+    boolean existsByEmailIgnoreCase(String email);
 }

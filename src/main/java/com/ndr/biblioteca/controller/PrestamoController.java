@@ -19,8 +19,8 @@ public class PrestamoController {
     }
 
     @PostMapping
-    public PrestamoResponseDTO create (@Valid @RequestBody PrestamoRequestDTO requestDTO){
-        return prestamoService.create(requestDTO);
+    public PrestamoResponseDTO create (@Valid @RequestBody PrestamoRequestDTO requestDTO, @RequestParam Long usuarioId) {
+        return prestamoService.create(requestDTO, usuarioId);
     }
     @GetMapping
     public List<PrestamoResponseDTO> findAll(){
@@ -30,9 +30,9 @@ public class PrestamoController {
     public PrestamoResponseDTO findById(@PathVariable Long id){
         return prestamoService.findById(id);
     }
-    @PostMapping("/devolver/{id}")
-    public PrestamoResponseDTO devolverPrestamo(@PathVariable Long id){
-        return prestamoService.devolverPrestamo(id);
+    @PostMapping("/{id}/devolver")
+    public PrestamoResponseDTO devolverPrestamo(@PathVariable Long id, @RequestParam Long usuarioId) {
+        return prestamoService.devolverPrestamo(id, usuarioId);
     }
     @PostMapping("/{id}/cancelar")
     public PrestamoResponseDTO cancelarPrestamo(@PathVariable Long id){
@@ -43,8 +43,12 @@ public class PrestamoController {
         return prestamoService.vencidos();
     }
     @PostMapping("/{id}/renovar")
-    public PrestamoResponseDTO renovar(@PathVariable Long id){
-        return prestamoService.renovar(id);
+    public PrestamoResponseDTO renovar(@PathVariable Long id, @RequestParam Long usuarioId) {
+        return prestamoService.renovar(id, usuarioId);
+    }
+    @GetMapping("/activos")
+    public List<PrestamoResponseDTO> activos(){
+        return prestamoService.activos();
     }
 
 }

@@ -6,24 +6,19 @@ const API = {
 };
 
 const state = {
-    view: 'dashboard',
+    view: 'catalog',
     books: [],
-    loanBooks: [],
     authors: [],
     users: [],
     loans: [],
+    currentUserId: '',
     bookPage: 0,
-    totalBookPages: 0,
-    totalBooks: 0,
-    onlyOverdue: false
+    totalBookPages: 0
 };
 
 const viewDetails = {
-    dashboard: ['Resumen', 'Una vista rápida de tu biblioteca.'],
-    books: ['Libros', 'Busca y administra el catálogo de la biblioteca.'],
-    authors: ['Autores', 'Administra los autores registrados.'],
-    users: ['Usuarios', 'Consulta y registra usuarios de la biblioteca.'],
-    loans: ['Préstamos', 'Registra entregas y gestiona las devoluciones.']
+    catalog: ['Catálogo', 'Explora el catálogo y solicita un préstamo.'],
+    loans: ['Mis préstamos', 'Consulta tus préstamos, fechas límite y acciones disponibles.']
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -119,44 +114,45 @@ async function loadBooks() {
     renderBooks();
 }
 
+async function loadLoans() {
+    if (!state.currentUserId) {
+        state.loans = [];
+        renderLoans();
+        return;
+    }
+
+    state.loans = await request(`${API.users}/${state.currentUserId}/prestamos`);
+    renderLoans();
+}
+
 async function refreshAll() {
-    const [authors, users, loans, bookPage] = await Promise.all([
+    const [authors, users] = await Promise.all([
         request(API.authors),
-        request(API.users),
-        request(API.loans),
-        request(`${API.books}?page=0&size=1000&sort=titulo,asc`)
+        request(API.users)
     ]);
     state.authors = authors;
     state.users = users;
-    state.loans = loans;
-    state.loanBooks = (bookPage.content || []).filter((book) => book.copiasDisponibles > 0);
-    state.totalBooks = bookPage.totalElements || 0;
-    await loadBooks();
-    renderAuthors();
-    renderUsers();
-    renderLoans();
-    renderDashboard();
+    if (!users.some((user) => String(user.id) === state.currentUserId)) {
+        state.currentUserId = '';
+    }
+    renderAccountOptions();
     renderAuthorOptions();
-    renderLoanOptions();
+    await Promise.all([loadBooks(), loadLoans()]);
+}
+
+function renderAccountOptions() {
+    const options = state.users.map((user) =>
+        `<option value="${user.id}">${escapeHtml(user.nombre)} — ${escapeHtml(user.email)}</option>`
+    ).join('');
+    $('#current-user').innerHTML = `<option value="">Selecciona un perfil</option>${options}`;
+    $('#current-user').value = state.currentUserId;
 }
 
 function renderAuthorOptions() {
     const options = state.authors.map((author) =>
         `<option value="${author.id}">${escapeHtml(author.nombre)} ${escapeHtml(author.apellido)}</option>`
     ).join('');
-    $('#book-authors').innerHTML = options || '<option value="" disabled>No hay autores registrados</option>';
     $('#book-author-filter').innerHTML = `<option value="">Todos los autores</option>${options}`;
-}
-
-function renderLoanOptions() {
-    const users = state.users.map((user) =>
-        `<option value="${user.id}">${escapeHtml(user.nombre)} — ${escapeHtml(user.email)}</option>`
-    ).join('');
-    const books = state.loanBooks.map((book) =>
-        `<option value="${book.id}">${escapeHtml(book.titulo)} (${book.copiasDisponibles} disponibles)</option>`
-    ).join('');
-    $('#loan-users').innerHTML = `<option value="">Selecciona un usuario</option>${users}`;
-    $('#loan-books').innerHTML = `<option value="">Selecciona un libro</option>${books}`;
 }
 
 function renderBooks() {
@@ -164,45 +160,31 @@ function renderBooks() {
     if (!state.books.length) {
         body.innerHTML = '<tr><td class="empty-state" colspan="6">No se encontraron libros.</td></tr>';
     } else {
-        body.innerHTML = state.books.map((book) => `
-            <tr>
-                <td><strong>${escapeHtml(book.titulo)}</strong></td>
-                <td>${escapeHtml(book.isbn)}</td>
-                <td>${escapeHtml(book.anioPublicacion)}</td>
-                <td><span class="badge ${book.copiasDisponibles === 0 ? 'is-overdue' : ''}">${book.copiasDisponibles} de ${book.copiasTotales}</span></td>
-                <td>${escapeHtml((book.autores || []).join(', '))}</td>
-                <td><button class="table-action is-danger" type="button" data-action="deactivate-book" data-id="${book.id}">Desactivar</button></td>
-            </tr>
-        `).join('');
+        body.innerHTML = state.books.map((book) => {
+            const available = book.copiasDisponibles > 0;
+            const canBorrow = Boolean(state.currentUserId) && available;
+            return `
+                <tr>
+                    <td><strong>${escapeHtml(book.titulo)}</strong></td>
+                    <td>${escapeHtml(book.isbn)}</td>
+                    <td>${escapeHtml(book.anioPublicacion)}</td>
+                    <td><span class="badge ${available ? '' : 'is-overdue'}">${book.copiasDisponibles} de ${book.copiasTotales}</span></td>
+                    <td>${escapeHtml((book.autores || []).join(', '))}</td>
+                    <td>
+                        <button class="table-action" type="button" data-action="borrow-book" data-id="${book.id}"
+                                ${canBorrow ? '' : 'disabled'}>
+                            ${available ? 'Solicitar préstamo' : 'No disponible'}
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
     }
     $('#books-page-label').textContent = state.totalBookPages
         ? `Página ${state.bookPage + 1} de ${state.totalBookPages}`
         : 'Sin resultados';
     $('#books-prev').disabled = state.bookPage <= 0;
     $('#books-next').disabled = state.bookPage + 1 >= state.totalBookPages;
-}
-
-function renderAuthors() {
-    const body = $('#authors-body');
-    body.innerHTML = state.authors.length ? state.authors.map((author) => `
-        <tr>
-            <td><strong>${escapeHtml(author.nombre)} ${escapeHtml(author.apellido)}</strong></td>
-            <td>${escapeHtml(author.nacionalidad)}</td>
-            <td><button class="table-action is-danger" type="button" data-action="delete-author" data-id="${author.id}">Eliminar</button></td>
-        </tr>
-    `).join('') : '<tr><td class="empty-state" colspan="3">Todavía no hay autores registrados.</td></tr>';
-}
-
-function renderUsers() {
-    const body = $('#users-body');
-    body.innerHTML = state.users.length ? state.users.map((user) => `
-        <tr>
-            <td><strong>${escapeHtml(user.nombre)}</strong></td>
-            <td>${escapeHtml(user.email)}</td>
-            <td>${formatDate(user.fechaRegistro)}</td>
-            <td><button class="table-action is-danger" type="button" data-action="deactivate-user" data-id="${user.id}">Desactivar</button></td>
-        </tr>
-    `).join('') : '<tr><td class="empty-state" colspan="4">Todavía no hay usuarios registrados.</td></tr>';
 }
 
 function loanBadge(loan) {
@@ -212,49 +194,33 @@ function loanBadge(loan) {
     return '<span class="badge">Activo</span>';
 }
 
-function loanActions(loan) {
-    if (loan.estado !== 'ACTIVO') return '—';
-    return `
-        <button class="table-action" type="button" data-action="return-loan" data-id="${loan.id}">Devolver</button>
-        <button class="table-action" type="button" data-action="renew-loan" data-id="${loan.id}">Renovar</button>
-        <button class="table-action is-danger" type="button" data-action="cancel-loan" data-id="${loan.id}">Cancelar</button>
-    `;
-}
-
 function renderLoans() {
-    const loans = state.onlyOverdue ? state.loans.filter(isOverdue) : state.loans;
     const body = $('#loans-body');
-    body.innerHTML = loans.length ? loans.map((loan) => `
-        <tr>
-            <td><strong>${escapeHtml(loan.tituloLibro)}</strong></td>
-            <td>${escapeHtml(loan.nombreUsuario)}</td>
-            <td>${formatDate(loan.fechaPrestamo)}</td>
-            <td>${formatDate(loan.fechaLimite)}</td>
-            <td>${loanBadge(loan)}</td>
-            <td>${loanActions(loan)}</td>
-        </tr>
-    `).join('') : `<tr><td class="empty-state" colspan="6">${state.onlyOverdue ? 'No hay préstamos vencidos.' : 'Todavía no hay préstamos.'}</td></tr>`;
-    $('#show-overdue').textContent = state.onlyOverdue ? 'Ver todos' : 'Ver vencidos';
-}
+    if (!state.currentUserId) {
+        $('#loans-subtitle').textContent = 'Selecciona un perfil de prueba para ver sus préstamos.';
+        body.innerHTML = '<tr><td class="empty-state" colspan="5">Selecciona un perfil en la parte superior.</td></tr>';
+        return;
+    }
 
-function renderDashboard() {
-    const activeLoans = state.loans.filter((loan) => loan.estado === 'ACTIVO');
-    $('#stat-books').textContent = String(state.totalBooks);
-    $('#stat-users').textContent = String(state.users.length);
-    $('#stat-loans').textContent = String(activeLoans.length);
-    const overdueCount = activeLoans.filter(isOverdue).length;
-    $('#stat-overdue').textContent = `${overdueCount} ${overdueCount === 1 ? 'vencido' : 'vencidos'}`;
-    const latest = [...state.loans]
-        .sort((first, second) => second.fechaPrestamo.localeCompare(first.fechaPrestamo))
-        .slice(0, 5);
-    $('#recent-loans-body').innerHTML = latest.length ? latest.map((loan) => `
-        <tr>
-            <td><strong>${escapeHtml(loan.tituloLibro)}</strong></td>
-            <td>${escapeHtml(loan.nombreUsuario)}</td>
-            <td>${formatDate(loan.fechaLimite)}</td>
-            <td>${loanBadge(loan)}</td>
-        </tr>
-    `).join('') : '<tr><td class="empty-state" colspan="4">Aún no hay actividad de préstamos.</td></tr>';
+    const user = state.users.find((item) => String(item.id) === state.currentUserId);
+    $('#loans-subtitle').textContent = user
+        ? `Préstamos del perfil de ${user.nombre}.`
+        : 'Préstamos del perfil seleccionado.';
+    body.innerHTML = state.loans.length ? state.loans.map((loan) => {
+        const actions = loan.estado === 'ACTIVO' ? `
+            <button class="table-action" type="button" data-action="return-loan" data-id="${loan.id}">Devolver</button>
+            <button class="table-action" type="button" data-action="renew-loan" data-id="${loan.id}">Renovar</button>
+        ` : '—';
+        return `
+            <tr>
+                <td><strong>${escapeHtml(loan.tituloLibro)}</strong></td>
+                <td>${formatDate(loan.fechaPrestamo)}</td>
+                <td>${formatDate(loan.fechaLimite)}</td>
+                <td>${loanBadge(loan)}</td>
+                <td>${actions}</td>
+            </tr>
+        `;
+    }).join('') : '<tr><td class="empty-state" colspan="5">Todavía no tienes préstamos.</td></tr>';
 }
 
 function showView(view) {
@@ -270,25 +236,17 @@ function showView(view) {
     $('#page-subtitle').textContent = viewDetails[view][1];
 }
 
-async function submitForm(form, path, successMessage, onSuccess) {
+async function createAccount(form) {
     const submitButton = form.querySelector('[type="submit"]');
     setLoading(submitButton, true);
     try {
         const payload = Object.fromEntries(new FormData(form).entries());
-        if (form.id === 'book-form') {
-            payload.autoresIds = new FormData(form).getAll('autoresIds').map(Number);
-            payload.anioPublicacion = Number(payload.anioPublicacion);
-            payload.copiasTotales = Number(payload.copiasTotales);
-        }
-        if (form.id === 'loan-form') {
-            payload.usuarioId = Number(payload.usuarioId);
-            payload.libroId = Number(payload.libroId);
-        }
-        await request(path, { method: 'POST', body: JSON.stringify(payload) });
+        const user = await request(API.users, { method: 'POST', body: JSON.stringify(payload) });
+        state.currentUserId = String(user.id);
         form.reset();
-        if (onSuccess) onSuccess();
+        form.hidden = true;
         await refreshAll();
-        showFeedback(successMessage);
+        showFeedback('Cuenta de prueba creada y seleccionada.');
     } catch (error) {
         showFeedback(error.message, true);
     } finally {
@@ -296,32 +254,35 @@ async function submitForm(form, path, successMessage, onSuccess) {
     }
 }
 
-async function runAction(button) {
+async function performLoanAction(button) {
     const { action, id } = button.dataset;
-    const prompts = {
-        'deactivate-book': '¿Desactivar este libro?',
-        'delete-author': '¿Eliminar este autor? La operación fallará si tiene libros asociados.',
-        'deactivate-user': '¿Desactivar este usuario?'
-    };
-    if (prompts[action] && !window.confirm(prompts[action])) return;
+    if (!state.currentUserId) {
+        showFeedback('Selecciona un perfil antes de solicitar o gestionar préstamos.', true);
+        return;
+    }
 
-    const routes = {
-        'deactivate-book': [`${API.books}/${id}`, 'DELETE', 'Libro desactivado.'],
-        'delete-author': [`${API.authors}/${id}`, 'DELETE', 'Autor eliminado.'],
-        'deactivate-user': [`${API.users}/${id}`, 'DELETE', 'Usuario desactivado.'],
-        'return-loan': [`${API.loans}/devolver/${id}`, 'POST', 'Préstamo devuelto.'],
-        'renew-loan': [`${API.loans}/${id}/renovar`, 'POST', 'Préstamo renovado.'],
-        'cancel-loan': [`${API.loans}/${id}/cancelar`, 'POST', 'Préstamo cancelado.']
-    };
-    const route = routes[action];
-    if (!route) return;
-    if (action === 'cancel-loan' && !window.confirm('¿Cancelar este préstamo?')) return;
+    let path;
+    let message;
+    let body;
+    if (action === 'borrow-book') {
+        path = `${API.loans}?${new URLSearchParams({ usuarioId: state.currentUserId })}`;
+        body = JSON.stringify({ libroId: Number(id) });
+        message = 'Préstamo registrado en tu perfil.';
+    } else if (action === 'return-loan') {
+        path = `${API.loans}/${id}/devolver?${new URLSearchParams({ usuarioId: state.currentUserId })}`;
+        message = 'Libro devuelto.';
+    } else if (action === 'renew-loan') {
+        path = `${API.loans}/${id}/renovar?${new URLSearchParams({ usuarioId: state.currentUserId })}`;
+        message = 'Préstamo renovado.';
+    } else {
+        return;
+    }
 
     button.disabled = true;
     try {
-        await request(route[0], { method: route[1] });
+        await request(path, { method: 'POST', ...(body ? { body } : {}) });
         await refreshAll();
-        showFeedback(route[2]);
+        showFeedback(message);
     } catch (error) {
         showFeedback(error.message, true);
     } finally {
@@ -336,22 +297,19 @@ document.addEventListener('click', async (event) => {
         return;
     }
 
-    const toggleButton = event.target.closest('[data-toggle-form]');
-    if (toggleButton) {
-        const form = document.getElementById(toggleButton.dataset.toggleForm);
-        form.hidden = !form.hidden;
-        if (!form.hidden) form.querySelector('input, select')?.focus();
+    if (event.target.closest('#register-toggle')) {
+        $('#user-form').hidden = !$('#user-form').hidden;
+        if (!$('#user-form').hidden) $('#user-form').querySelector('input')?.focus();
         return;
     }
 
-    const closeButton = event.target.closest('[data-close-form]');
-    if (closeButton) {
-        document.getElementById(closeButton.dataset.closeForm).hidden = true;
+    if (event.target.closest('#register-close, #register-cancel')) {
+        $('#user-form').hidden = true;
         return;
     }
 
     const actionButton = event.target.closest('[data-action]');
-    if (actionButton) await runAction(actionButton);
+    if (actionButton) await performLoanAction(actionButton);
 });
 
 document.addEventListener('submit', async (event) => {
@@ -364,14 +322,8 @@ document.addEventListener('submit', async (event) => {
         } catch (error) {
             showFeedback(error.message, true);
         }
-    } else if (form.id === 'book-form') {
-        await submitForm(form, API.books, 'Libro registrado.', () => { form.hidden = true; });
-    } else if (form.id === 'author-form') {
-        await submitForm(form, API.authors, 'Autor registrado.', () => { form.hidden = true; });
     } else if (form.id === 'user-form') {
-        await submitForm(form, API.users, 'Usuario registrado.', () => { form.hidden = true; });
-    } else if (form.id === 'loan-form') {
-        await submitForm(form, API.loans, 'Préstamo registrado.');
+        await createAccount(form);
     }
 });
 
@@ -380,6 +332,16 @@ $('#book-search').addEventListener('reset', () => {
         state.bookPage = 0;
         loadBooks().catch((error) => showFeedback(error.message, true));
     });
+});
+
+$('#current-user').addEventListener('change', async (event) => {
+    state.currentUserId = event.target.value;
+    renderBooks();
+    try {
+        await loadLoans();
+    } catch (error) {
+        showFeedback(error.message, true);
+    }
 });
 
 $('#books-prev').addEventListener('click', () => {
@@ -394,17 +356,12 @@ $('#books-next').addEventListener('click', () => {
     loadBooks().catch((error) => showFeedback(error.message, true));
 });
 
-$('#show-overdue').addEventListener('click', () => {
-    state.onlyOverdue = !state.onlyOverdue;
-    renderLoans();
-});
-
 $('#refresh-button').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     setLoading(button, true, 'Actualizando...');
     try {
         await refreshAll();
-        showFeedback('Información actualizada.');
+        showFeedback('Catálogo y préstamos actualizados.');
     } catch (error) {
         showFeedback(error.message, true);
     } finally {
@@ -412,7 +369,7 @@ $('#refresh-button').addEventListener('click', async (event) => {
     }
 });
 
-showView('dashboard');
+showView('catalog');
 refreshAll().catch((error) => {
     showFeedback(`No se pudo cargar la biblioteca: ${error.message}`, true);
 });

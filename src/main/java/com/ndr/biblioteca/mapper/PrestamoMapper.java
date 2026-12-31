@@ -10,6 +10,7 @@ public class PrestamoMapper {
     public PrestamoResponseDTO toResponseDTO(Prestamo prestamo) {
         return PrestamoResponseDTO.builder()
                 .id(prestamo.getId())
+                .usuarioId(prestamo.getUsuario().getId())
                 .nombreUsuario(prestamo.getUsuario().getNombre())
                 .tituloLibro(prestamo.getLibro().getTitulo())
                 .fechaPrestamo(prestamo.getFechaPrestamo())

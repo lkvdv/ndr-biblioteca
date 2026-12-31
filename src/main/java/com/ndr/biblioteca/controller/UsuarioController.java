@@ -48,5 +48,9 @@ public class UsuarioController {
     public void reactivar(@PathVariable Long id){
         usuarioService.reactivar(id);
     }
+    @GetMapping("/{id}/prestamos-activos")
+    public List<PrestamoResponseDTO> prestamosActivos(@PathVariable Long id){
+        return usuarioService.prestamosActivos(id);
+    }
 
 }
