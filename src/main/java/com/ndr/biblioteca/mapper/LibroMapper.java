@@ -15,6 +15,7 @@ public class LibroMapper {
                 .anioPublicacion(requestDTO.anioPublicacion())
                 .copiasTotales(requestDTO.copiasTotales())
                 .copiasDisponibles(requestDTO.copiasTotales())
+                .sinopsis(requestDTO.sinopsis())
                 .build();
     }
     public LibroResponseDTO toDTO(Libro libro){
@@ -25,6 +26,7 @@ public class LibroMapper {
                 .anioPublicacion(libro.getAnioPublicacion())
                 .copiasTotales(libro.getCopiasTotales())
                 .copiasDisponibles(libro.getCopiasDisponibles())
+                .sinopsis(libro.getSinopsis())
                 .autores(libro.getAutores().stream()
                         .map(autor -> autor.getNombre() + " " + autor.getApellido())
                         .toList())

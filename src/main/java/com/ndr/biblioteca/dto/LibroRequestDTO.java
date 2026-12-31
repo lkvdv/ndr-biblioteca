@@ -19,6 +19,9 @@ public record LibroRequestDTO(
         Integer copiasTotales,
 
         @NotEmpty
-        Set<Long> autoresIds
+        Set<Long> autoresIds,
+
+        @Size(max = 1000)
+        String sinopsis
 ) {
 }
