@@ -17,6 +17,7 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
     boolean existsByIsbn(String isbn);
     boolean existsByIsbnAndIdNot(String isbn, Long id);
     boolean existsByAutoresId(Long id);
+    boolean existsByIdAndActivoTrue(Long id);
     List<Libro> findByActivoTrue();
     Optional<Libro> findByIdAndActivoTrue(Long id);
     List<Libro> findByCopiasDisponiblesGreaterThanAndActivoTrue(Integer copiasDisponibles);
